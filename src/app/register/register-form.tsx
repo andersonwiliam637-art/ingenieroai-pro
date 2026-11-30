@@ -1,13 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { registerOrganizationAction, type RegistrationState } from "./actions";
+import { TurnstileWidget } from "@/lib/turnstile-widget";
 
 const initialState: RegistrationState = { status: "idle", message: "" };
 
 export default function RegisterForm() {
   const [state, action, pending] = useActionState(registerOrganizationAction, initialState);
+  const [token, setToken] = useState("");
+  const siteKeyConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+
   return (
     <form action={action} className="login-form register-form">
       <label htmlFor="full_name">Tu nombre completo</label>
@@ -31,8 +35,10 @@ export default function RegisterForm() {
         <option value="UY">Uruguay</option><option value="EC">Ecuador</option><option value="AE">Emiratos Árabes Unidos</option>
       </select>
       <p className="form-hint">La empresa se crea después de verificar el correo. El primer usuario verificado recibe el rol de propietario. El plan inicial es gratuito y no activa cobros.</p>
+      <TurnstileWidget onToken={setToken} />
+      <input type="hidden" name="cf-turnstile-response" value={token} />
       {state.message ? <p className={state.status === "error" ? "form-message error" : "form-message"} role="status">{state.message}</p> : null}
-      <button className="button primary" type="submit" disabled={pending}>{pending ? "Procesando…" : "Verificar correo y crear empresa"}</button>
+      <button className="button primary" type="submit" disabled={pending || (siteKeyConfigured && !token)}>{pending ? "Procesando…" : "Verificar correo y crear empresa"}</button>
       <p className="form-hint">¿Ya tienes una cuenta? <Link href="/login">Inicia sesión</Link>.</p>
     </form>
   );
