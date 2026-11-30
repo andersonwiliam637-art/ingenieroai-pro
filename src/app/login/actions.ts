@@ -1,6 +1,7 @@
 "use server";
 
 import { signIn } from "@/auth";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 
 export type LoginState = { status: "idle" | "error" | "info"; message: string };
 
@@ -10,6 +11,9 @@ function isRedirectSignal(error: unknown) {
 }
 
 export async function requestMagicLink(_previous: LoginState, formData: FormData): Promise<LoginState> {
+  if (!(await verifyTurnstileToken(formData.get("cf-turnstile-response")))) {
+    return { status: "error", message: "Completa la verificación de seguridad e inténtalo nuevamente." };
+  }
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { status: "error", message: "Escribe un correo electrónico válido." };
