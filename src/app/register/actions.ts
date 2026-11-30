@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getCurrentMembership } from "@/lib/tenant";
 import { pool } from "@/lib/db/pool";
 import { redirect } from "next/navigation";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 
 export type RegistrationState = { status: "idle" | "error" | "info"; message: string };
 
@@ -19,6 +20,10 @@ export async function registerOrganizationAction(
   _previous: RegistrationState,
   formData: FormData,
 ): Promise<RegistrationState> {
+  if (!(await verifyTurnstileToken(formData.get("cf-turnstile-response")))) {
+    return { status: "error", message: "Completa la verificación de seguridad e inténtalo nuevamente." };
+  }
+
   const fullName = String(formData.get("full_name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const organizationName = String(formData.get("organization_name") ?? "").trim();
