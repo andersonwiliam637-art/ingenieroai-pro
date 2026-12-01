@@ -18,5 +18,26 @@ function createPool() {
   });
 }
 
-export const pool = globalThis.ingenieroAiPool ?? createPool();
-if (process.env.NODE_ENV !== "production") globalThis.ingenieroAiPool = pool;
+let localPool: Pool | undefined;
+
+function getPool(): Pool {
+  if (globalThis.ingenieroAiPool) return globalThis.ingenieroAiPool;
+  if (localPool) return localPool;
+
+  const instance = createPool();
+  localPool = instance;
+  if (process.env.NODE_ENV !== "production") globalThis.ingenieroAiPool = instance;
+  return instance;
+}
+
+// Defer pool creation until the first actual database operation. This keeps Vercel
+// preview builds from requiring (or borrowing) the production DATABASE_URL just to
+// import NextAuth route modules. Runtime database operations still fail closed
+// when DATABASE_URL is missing.
+export const pool: Pool = new Proxy({} as Pool, {
+  get(_target, property) {
+    const instance = getPool();
+    const value = Reflect.get(instance, property, instance);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});
